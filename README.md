@@ -1,6 +1,6 @@
 # 纳米工具箱 (Nano Toolbox)
 
-一个基于 WPF / .NET Framework 4.8 的轻量 Windows 桌面工具合集，由 CMminecraft 利用业余时间独立开发，开箱即用、无需安装。
+一个基于 WPF / .NET Framework 4.8 的轻量 Windows 桌面工具合集，由 CMminecraft2014 利用业余时间独立开发，开箱即用、无需安装。
 
 ## 功能
 
