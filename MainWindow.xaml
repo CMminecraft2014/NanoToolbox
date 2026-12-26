@@ -7,16 +7,14 @@
         MinHeight="560" MinWidth="880"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
-        AllowsTransparency="True"
         Background="Transparent"
         UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display"
         TextOptions.TextHintingMode="Auto"
         RenderOptions.BitmapScalingMode="HighQuality">
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="56" ResizeBorderThickness="6" GlassFrameThickness="0"/>
+        <WindowChrome CaptionHeight="56" ResizeBorderThickness="6" GlassFrameThickness="-1" CornerRadius="8" UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
-
     <Border x:Name="WindowFrame" Background="{DynamicResource BackgroundBrush}"
             CornerRadius="{DynamicResource WindowCornerRadius}"
             BorderThickness="{DynamicResource WindowBorderThickness}"
@@ -45,8 +43,11 @@
 
                 <!-- Logo + 标题 -->
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
-                    <Border Width="36" Height="36" Background="{DynamicResource PrimaryBrush}" CornerRadius="9">
-                        <Path Data="{StaticResource IconToolbox}" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="White"/>
+                    <Border Width="38" Height="38" Background="{DynamicResource PrimaryBrush}" CornerRadius="11">
+                        <Border.Effect>
+                            <DropShadowEffect Color="{DynamicResource Primary}" Opacity="0.45" BlurRadius="14" ShadowDepth="1"/>
+                        </Border.Effect>
+                        <Path Data="{StaticResource IconToolbox}" Width="23" Height="23" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="White"/>
                     </Border>
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="纳米工具箱" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="17" FontWeight="SemiBold"/>
@@ -94,7 +95,7 @@
                                    Margin="10,0,0,10"/>
                         <Button x:Name="NavHome" Style="{DynamicResource SideNavItemActive}" Click="LeftNav_Click" Tag="HomePage">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource BackgroundHoverBrush}" VerticalAlignment="Center">
+                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource GlassHoverBrush}" VerticalAlignment="Center">
                                     <Image x:Name="NavHomeIcon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                                 </Border>
                                 <TextBlock Text="主页" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"/>
@@ -102,7 +103,7 @@
                         </Button>
                         <Button x:Name="NavBuiltIn" Style="{DynamicResource SideNavItem}" Click="LeftNav_Click" Tag="BuiltInPage">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource BackgroundHoverBrush}" VerticalAlignment="Center">
+                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource GlassHoverBrush}" VerticalAlignment="Center">
                                     <Image x:Name="NavBuiltInIcon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                                 </Border>
                                 <TextBlock Text="内置工具" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"/>
@@ -110,7 +111,7 @@
                         </Button>
                         <Button x:Name="NavApp" Style="{DynamicResource SideNavItem}" Click="LeftNav_Click" Tag="AppPage">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource BackgroundHoverBrush}" VerticalAlignment="Center">
+                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource GlassHoverBrush}" VerticalAlignment="Center">
                                     <Image x:Name="NavAppIcon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                                 </Border>
                                 <TextBlock Text="应用" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"/>
@@ -118,7 +119,7 @@
                         </Button>
                         <Button x:Name="NavPackages" Style="{DynamicResource SideNavItem}" Click="LeftNav_Click" Tag="PackagesPage">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource BackgroundHoverBrush}" VerticalAlignment="Center">
+                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource GlassHoverBrush}" VerticalAlignment="Center">
                                     <Image x:Name="NavPackagesIcon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                                 </Border>
                                 <TextBlock Text="安装包" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"/>
@@ -126,7 +127,7 @@
                         </Button>
                         <Button x:Name="NavSettings" Style="{DynamicResource SideNavItem}" Click="LeftNav_Click" Tag="SettingsPage">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource BackgroundHoverBrush}" VerticalAlignment="Center">
+                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource GlassHoverBrush}" VerticalAlignment="Center">
                                     <Image x:Name="NavSettingsIcon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                                 </Border>
                                 <TextBlock Text="设置" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"/>
@@ -136,7 +137,7 @@
                     <StackPanel Grid.Row="1" Margin="14,12">
                         <Rectangle Height="1" Fill="{DynamicResource BorderBrush}" Margin="0,0,0,10"/>
                         <Grid x:Name="PerfMonitorHost" Margin="0,0,0,10"/>
-                        <TextBlock Text="纳米工具箱 v1.0.0" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" Margin="10,0,0,0"/>
+                        <TextBlock x:Name="SidebarVersionText" Text="纳米工具箱 v1.0.0" FontSize="11" Foreground="{DynamicResource TextTertiaryBrush}" Margin="10,0,0,0"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -169,25 +170,11 @@
                     <!-- 内置工具页（工具分类） -->
                     <ScrollViewer x:Name="BuiltInPage" Visibility="Collapsed" VerticalScrollBarVisibility="Hidden">
                         <StackPanel>
-                            <!-- Hero 横幅 -->
-                            <Border x:Name="HeroBanner" Margin="0,0,0,24" Height="124" CornerRadius="18">
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                        <GradientStop Color="{DynamicResource Primary}" Offset="0"/>
-                                        <GradientStop Color="{DynamicResource PrimaryPressed}" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                                <Grid Margin="30,0">
-                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left" MaxWidth="560">
-                                        <TextBlock Text="欢迎使用 纳米工具箱" FontSize="26" FontWeight="Bold" Foreground="White"/>
-                                        <TextBlock Text="内置常用、系统、网络与办公工具，开箱即用。" FontSize="14" Foreground="#E8F0FE" Margin="0,8,0,0" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                    <Grid Width="92" Height="92" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <Border CornerRadius="22" Background="#FFFFFF" Opacity="0.12"/>
-                                        <Image x:Name="BannerIcon" Width="56" Height="56" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
-                                    </Grid>
-                                </Grid>
-                            </Border>
+                            <!-- 页面标题（去掉与主页重复的欢迎横幅） -->
+                            <StackPanel Margin="2,2,0,20">
+                                <TextBlock Text="内置工具" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock Text="常用、系统、网络与办公小工具，点开即用。" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,6,0,0"/>
+                            </StackPanel>
 
                             <!-- 内置工具分类 -->
                             <StackPanel x:Name="BuiltInToolsPanel"/>
@@ -290,7 +277,7 @@
                             <TextBlock Text="设置" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,20"/>
 
                             <!-- 主题 -->
-                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                            <Border Style="{StaticResource GlassCardBorder}" Margin="0,0,0,16">
                                 <StackPanel>
                                     <TextBlock Text="主题" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,12"/>
 
@@ -301,7 +288,7 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="44" Height="44" CornerRadius="11" Background="{DynamicResource BackgroundHoverBrush}" Grid.Column="0">
+                                        <Border Width="44" Height="44" CornerRadius="11" Background="{DynamicResource GlassHoverBrush}" Grid.Column="0">
                                             <Image x:Name="SettingsThemeIcon" Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
@@ -318,7 +305,7 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="44" Height="44" CornerRadius="11" Background="{DynamicResource BackgroundHoverBrush}" Grid.Column="0">
+                                        <Border Width="44" Height="44" CornerRadius="11" Background="{DynamicResource GlassHoverBrush}" Grid.Column="0">
                                             <Image x:Name="SettingsDarkIcon" Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
@@ -335,7 +322,7 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="44" Height="44" CornerRadius="11" Background="{DynamicResource BackgroundHoverBrush}" Grid.Column="0">
+                                        <Border Width="44" Height="44" CornerRadius="11" Background="{DynamicResource GlassHoverBrush}" Grid.Column="0">
                                             <Image x:Name="SettingsAnimationIcon" Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
@@ -348,7 +335,7 @@
                             </Border>
 
                             <!-- 主题包 -->
-                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                            <Border Style="{StaticResource GlassCardBorder}" Margin="0,0,0,16">
                                 <StackPanel>
                                     <TextBlock Text="主题包" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,12"/>
                                     <Grid Height="52" Margin="0,0,0,8">
@@ -362,22 +349,15 @@
                                         </StackPanel>
                                         <Button x:Name="BtnLoadZipTheme" Grid.Column="1" Content="选择 zip 文件" Click="BtnLoadZipTheme_Click" Style="{StaticResource PrimaryButton}"/>
                                     </Grid>
-                                    <Grid Height="36">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="不了解 zip 主题包？点右侧生成一个示例" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                                        <Button x:Name="BtnCreateSampleZipTheme" Grid.Column="1" Content="生成示例主题包" Click="CreateSampleZipTheme_Click" Style="{StaticResource BtnSecondary}"/>
-                                    </Grid>
                                 </StackPanel>
                             </Border>
 
-                            <!-- 图标库 -->
-                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
-                                <StackPanel>
-                                    <TextBlock Text="图标库" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                                    <TextBlock Text="内置图标包（白/黑两套，共 1630 个）。点击图标可预览，并导出到 Icons 目录或复制 pack 路径，方便给工具 / 分类设置图标。" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12" TextWrapping="Wrap"/>
+                            <!-- 图标库（开发辅助，默认折叠，不再占用设置页主视觉） -->
+                            <Border Style="{StaticResource GlassCardBorder}" Margin="0,0,0,16">
+                                <Expander Header="图标库 / 图标资源（点击展开）" IsExpanded="False"
+                                          Foreground="{DynamicResource TextPrimaryBrush}" FontSize="15" FontWeight="SemiBold">
+                                    <StackPanel Margin="0,14,0,0">
+                                        <TextBlock Text="内置图标包（白/黑两套，共 1630 个）。点击图标可预览，并导出到 Icons 目录或复制 pack 路径。" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12" TextWrapping="Wrap"/>
 
                                     <!-- 白/黑切换 -->
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
@@ -394,14 +374,14 @@
                                     </ScrollViewer>
 
                                     <!-- 预览 / 操作 -->
-                                    <Border x:Name="IconPackPreview" Visibility="Collapsed" Margin="0,14,0,0" Padding="14" CornerRadius="10" Background="{DynamicResource BackgroundHoverBrush}">
+                                    <Border x:Name="IconPackPreview" Visibility="Collapsed" Margin="0,14,0,0" Padding="14" CornerRadius="10" Background="{DynamicResource GlassHoverBrush}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border x:Name="IconPackPreviewBox" Width="64" Height="64" CornerRadius="10" Background="#2D2D30" Grid.Column="0">
+                                            <Border x:Name="IconPackPreviewBox" Width="64" Height="64" CornerRadius="10" Background="{DynamicResource GlassIconWellBrush}" Grid.Column="0">
                                                 <Image x:Name="IconPackPreviewImg" Width="56" Height="56" RenderOptions.BitmapScalingMode="HighQuality"/>
                                             </Border>
                                             <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
@@ -414,17 +394,18 @@
                                             </StackPanel>
                                         </Grid>
                                     </Border>
-                                </StackPanel>
+                                    </StackPanel>
+                                </Expander>
                             </Border>
 
                             <!-- 开发者模式（DEVtool 彩蛋解锁后显示） -->
-                            <Border x:Name="DevModePanel" Visibility="Collapsed" Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                            <Border x:Name="DevModePanel" Visibility="Collapsed" Style="{StaticResource GlassCardBorder}" Margin="0,0,0,16">
                                 <StackPanel>
                                     <TextBlock Text="开发者模式" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,4"/>
                                     <TextBlock Text="高级自定义设置。改完记得点对应区块里的「应用」按钮，所有更改会保存到 settings.txt。" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,12" TextWrapping="Wrap"/>
 
                                     <!-- 子区块 1：图标快捷设置 -->
-                                    <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="10" Background="{DynamicResource BackgroundHoverBrush}">
+                                    <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="10" Background="{DynamicResource GlassHoverBrush}">
                                         <StackPanel>
                                             <TextBlock Text="图标快捷设置" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,6"/>
                                             <TextBlock Text="先在上方「图标库」选中一个图标，然后选目标 → 点「应用图标」。" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" TextWrapping="Wrap"/>
@@ -443,7 +424,7 @@
                                     </Border>
 
                                     <!-- 子区块 2：文本标题编辑 -->
-                                    <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="10" Background="{DynamicResource BackgroundHoverBrush}">
+                                    <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="10" Background="{DynamicResource GlassHoverBrush}">
                                         <StackPanel>
                                             <TextBlock Text="文本标题编辑" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,6"/>
                                             <TextBlock Text="格式：键=值（每行一个）。常用键：WindowTitle / NavHome / NavBuiltIn / NavApp / NavPackages / NavSettings" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" TextWrapping="Wrap"/>
@@ -460,7 +441,7 @@
                                     </Border>
 
                                     <!-- 子区块 3：主题快速编辑 -->
-                                    <Border Padding="14,10" CornerRadius="10" Background="{DynamicResource BackgroundHoverBrush}">
+                                    <Border Padding="14,10" CornerRadius="10" Background="{DynamicResource GlassHoverBrush}">
                                         <StackPanel>
                                             <TextBlock Text="主题快速编辑" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,6"/>
                                             <TextBlock Text="修改主色 / 背景 / 文字三档，6 位 HEX（如 #4285F4）。点「应用」立即生效并保存。" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" TextWrapping="Wrap"/>
@@ -509,7 +490,7 @@
                             </Border>
 
                             <!-- 关于 -->
-                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                            <Border Style="{StaticResource GlassCardBorder}" Margin="0,0,0,16">
                                 <StackPanel>
                                     <TextBlock Text="关于" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,12"/>
                                     <Grid Height="52">
@@ -517,29 +498,14 @@
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-                                        <Border Width="44" Height="44" CornerRadius="11" Background="{DynamicResource BackgroundHoverBrush}" Grid.Column="0" MouseLeftButtonDown="AboutIcon_MouseLeftButtonDown" Cursor="Hand">
+                                        <Border Width="44" Height="44" CornerRadius="11" Background="{DynamicResource GlassHoverBrush}" Grid.Column="0" MouseLeftButtonDown="AboutIcon_MouseLeftButtonDown" Cursor="Hand">
                                             <Image x:Name="AboutIcon" Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" IsHitTestVisible="False"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
                                             <TextBlock Text="纳米工具箱" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                            <TextBlock Text="版本 1.0.0  ·  纳米工具箱团队" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                            <TextBlock x:Name="AboutVersionText" Text="版本 1.0.0  ·  CMstudio" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Grid>
-
-                                    <!-- 彩蛋：亚克力透明背景（CM666 解锁后显示） -->
-                                    <Border x:Name="AcrylicEggPanel" Visibility="Collapsed" Margin="0,12,0,0" Padding="14,10" CornerRadius="10" Background="{DynamicResource BackgroundHoverBrush}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                                <TextBlock Text="亚克力透明背景" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                <TextBlock Text="让窗口变成磨砂玻璃效果" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
-                                            </StackPanel>
-                                            <ToggleButton x:Name="AcrylicToggle" Grid.Column="1" Width="48" Height="26" Style="{DynamicResource ModernToggleSwitch}" Checked="AcrylicToggle_Checked" Unchecked="AcrylicToggle_Unchecked"/>
-                                        </Grid>
-                                    </Border>
 
                                     <!-- 彩蛋：千万别点（关于图标点 5 次后显示） -->
                                     <Border x:Name="NeverClickEggPanel" Visibility="Collapsed" Margin="0,12,0,0" Padding="14,10" CornerRadius="10" Background="#33EA4335">

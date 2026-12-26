@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -146,9 +147,10 @@ namespace Toolbox
                 string customPath = _customThemePathGetter?.Invoke();
                 string themeLabel = !string.IsNullOrEmpty(customPath) ? "自定义" : (themeName ?? "Dark");
 
-                CfgColor.Text = colorName;
-                CfgMode.Text = modeLabel;
-                CfgTheme.Text = !string.IsNullOrEmpty(customPath)
+                // 「当前配置」板块已从主页移除，用 FindName 兼容旧布局
+                if (FindName("CfgColor") is TextBlock cfgColor) cfgColor.Text = colorName;
+                if (FindName("CfgMode") is TextBlock cfgMode) cfgMode.Text = modeLabel;
+                if (FindName("CfgTheme") is TextBlock cfgTheme) cfgTheme.Text = !string.IsNullOrEmpty(customPath)
                     ? $"自定义主题包: {Path.GetFileName(customPath)}"
                     : $"内置主题 · {themeLabel}";
 
@@ -314,24 +316,63 @@ namespace Toolbox
         {
             try
             {
+                var found = new List<KeyValuePair<string, ulong>>();
                 using (var s = new ManagementObjectSearcher("SELECT Name, AdapterRAM FROM Win32_VideoController"))
                 using (var c = s.Get())
                 {
                     foreach (ManagementObject o in c)
                     {
-                        var name = o["Name"]?.ToString() ?? "";
+                        var name = o["Name"]?.ToString()?.Trim() ?? "";
                         if (string.IsNullOrEmpty(name)) continue;
-                        if (name.IndexOf("Basic", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                        // 跳过虚拟显示器 / 远程串流适配器，它们不是真实显卡
+                        if (IsVirtualDisplayAdapter(name)) continue;
                         ulong ram = 0;
                         ulong.TryParse(o["AdapterRAM"]?.ToString(), out ram);
-                        if (ram > 0)
-                            return $"{name} · {FormatBytes(ram)}";
-                        return name;
+                        found.Add(new KeyValuePair<string, ulong>(name, ram));
                     }
                 }
+                if (found.Count == 0) return "--";
+
+                // 独显优先，其次核显，同级按显存大小取最大
+                var best = found
+                    .OrderByDescending(kv => GpuPriority(kv.Key))
+                    .ThenByDescending(kv => kv.Value)
+                    .First();
+                return best.Value > 0 ? $"{best.Key} · {FormatBytes(best.Value)}" : best.Key;
             }
             catch { }
             return "--";
+        }
+
+        private static bool IsVirtualDisplayAdapter(string name)
+        {
+            string n = name ?? "";
+            foreach (var kw in new[]
+            {
+                "GameViewer", "Virtual Display", "Virtual Adapter", "Virtual", "向日葵", "Sunlogin",
+                "Remote Desktop", "RDP", "Miracast", "Basic Display", "Microsoft Basic",
+                "Hyper-V", "VMware", "VirtualBox", "Parsec", "Dummy", "Steam"
+            })
+            {
+                if (n.IndexOf(kw, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            }
+            return false;
+        }
+
+        private static int GpuPriority(string name)
+        {
+            string n = name ?? "";
+            if (ContainsAny(n, "NVIDIA", "GeForce", "RTX", "GTX", "Quadro")) return 100;
+            if (ContainsAny(n, "AMD", "Radeon", "RX ")) return 90;
+            if (ContainsAny(n, "Intel", "Arc", "Iris", "UHD Graphics", "HD Graphics")) return 80;
+            return 10;
+        }
+
+        private static bool ContainsAny(string text, params string[] keys)
+        {
+            foreach (var k in keys)
+                if (text.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return false;
         }
 
         private string GetMotherboard()

@@ -1,0 +1,42 @@
+<UserControl x:Class="Toolbox.TouchTestWindow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 顶部横幅 -->
+        <Border Grid.Row="0" Margin="0,0,0,14" Padding="14,12" CornerRadius="12"
+                Background="{DynamicResource BackgroundCardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <StackPanel Orientation="Horizontal">
+                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource AccentTealBrush}">
+                    <Image x:Name="HeaderIcon" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Border>
+                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="触摸屏触摸测试" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <TextBlock Text="用手指 / 触控笔在画板上涂画，检验触摸是否灵敏、轨迹是否连续" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 工具栏 -->
+        <Border Grid.Row="1" Margin="0,0,0,10" Padding="10,8" CornerRadius="10"
+                Background="{DynamicResource BackgroundCardBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="清空画板" Click="BtnClear_Click" Style="{StaticResource BtnSecondary}" Margin="0,0,8,0"/>
+                <TextBlock x:Name="HintText" Text="当前触点：0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 触摸画板 -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="0" ClipToBounds="True">
+            <Canvas x:Name="TouchCanvas" Background="{DynamicResource BackgroundCardBrush}"
+                    TouchDown="TouchCanvas_TouchDown" TouchMove="TouchCanvas_TouchMove" TouchUp="TouchCanvas_TouchUp"
+                    MouseDown="TouchCanvas_MouseDown" MouseMove="TouchCanvas_MouseMove" MouseUp="TouchCanvas_MouseUp"/>
+        </Border>
+    </Grid>
+</UserControl>

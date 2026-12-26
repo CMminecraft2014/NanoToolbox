@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -26,7 +27,6 @@ namespace Toolbox
     public partial class MainWindow : Window
     {
         private bool isDarkTheme = true;
-        private bool _heroClosed = false;
         private bool _animationsEnabled = true;
         private string _currentThemeName = "Dark";   // 解析后的完整主题键（如 DarkBlue / LightGreen）
         private string _lastDarkTheme = "Dark";
@@ -35,10 +35,6 @@ namespace Toolbox
         private string _appearanceMode = "Auto";      // 外观模式：Auto/Dark/Light
 
         // ====== 彩蛋 ======
-        private int _cm666Count = 0;                  // 搜索框输入 CM666 + 回车计数
-        private bool _cm666Unlocked = false;          // 是否解锁亚克力
-        private bool _acrylicMode = false;            // 是否启用亚克力透明
-        private bool _acrylicApplied = false;         // MainWindow_Loaded 里只应用一次亚克力，避免重复
         private int _aboutClickCount = 0;             // 关于图标点击计数
         private bool _neverClickUnlocked = false;     // 是否解锁千万别点
         private int _devtoolCount = 0;                // 搜索框输入 DEVtool + 回车计数
@@ -146,6 +142,7 @@ namespace Toolbox
             LoadSettings();
             UpdateAnimationStyles();
             LoadTheme();
+            InitVersionDisplay();
             InitializePages();
             LoadAndBuildTools(animate: _animationsEnabled);
             // PerformanceMonitor 首次 new PerformanceCounter 极慢（5-10s），会卡窗口显示。
@@ -161,10 +158,7 @@ namespace Toolbox
             }
             catch { }
             SwitchPage("HomePage", NavHome);
-            StartHeroAutoClose();
-            // 亚克力加载 bug 修复：窗口构造期间 HWND 未真正显示，SetWindowCompositionAttribute 静默失败，
-            // 导致启动时磨砂不生效（需手动关闭再打开才生效）。推迟到 Loaded（窗口显示完成后）再启用。
-            this.Loaded += MainWindow_Loaded;
+            this.SourceInitialized += MainWindow_SourceInitialized;
         }
 
         private void InitializePerfMonitor()
@@ -176,37 +170,6 @@ namespace Toolbox
             }
         }
 
-        private void StartHeroAutoClose()
-        {
-            var heroTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-            heroTimer.Tick += (s, e) =>
-            {
-                heroTimer.Stop();
-                CloseHeroBanner();
-            };
-            heroTimer.Start();
-        }
-
-        private void CloseHeroBanner()
-        {
-            if (HeroBanner == null || _heroClosed) return;
-            _heroClosed = true;
-            if (_animationsEnabled)
-            {
-                var sb = new Storyboard();
-                var da = new DoubleAnimation(1, 0, new Duration(TimeSpan.FromMilliseconds(400)));
-                Storyboard.SetTarget(da, HeroBanner);
-                Storyboard.SetTargetProperty(da, new PropertyPath(Border.OpacityProperty));
-                sb.Children.Add(da);
-                sb.Completed += (s, e) => { HeroBanner.Visibility = Visibility.Collapsed; };
-                sb.Begin();
-            }
-            else
-            {
-                HeroBanner.Visibility = Visibility.Collapsed;
-            }
-        }
-
         // ============================================================
         // 彩蛋实现
         // ============================================================
@@ -214,13 +177,6 @@ namespace Toolbox
         // 窗口加载时根据已保存状态恢复彩蛋
         private void InitializeEasterEggs()
         {
-            // 彩蛋1：CM666 解锁「亚克力透明背景」开关
-            if (AcrylicEggPanel != null)
-                AcrylicEggPanel.Visibility = _cm666Unlocked ? Visibility.Visible : Visibility.Collapsed;
-            if (AcrylicToggle != null)
-                AcrylicToggle.IsChecked = _acrylicMode;
-            // 亚克力实际启用不在构造时做（DWM API 会静默失败），改到 MainWindow_Loaded 里
-
             // 彩蛋2：关于图标点 5 下 解锁「千万别点」
             if (NeverClickEggPanel != null)
                 NeverClickEggPanel.Visibility = _neverClickUnlocked ? Visibility.Visible : Visibility.Collapsed;
@@ -230,16 +186,39 @@ namespace Toolbox
                 DevModePanel.Visibility = _devModeUnlocked ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        // 窗口首次显示完成后再启用亚克力（构造时窗口句柄未就绪，SetWindowCompositionAttribute 静默失败）
-        private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+        // 窗口句柄创建后挂接 WndProc，处理最大化等系统消息（让出任务栏）
+        private void MainWindow_SourceInitialized(object sender, EventArgs e)
         {
-            if (_acrylicApplied) return;
-            _acrylicApplied = true;
-            if (_cm666Unlocked && _acrylicMode)
-                ApplyAcrylicBackground();
+            var source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
+            source.AddHook(WndProc);
         }
 
-        // 搜索框输入 CM666 并回车，累计 3 次解锁亚克力开关
+        private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == WM_GETMINMAXINFO)
+            {
+                var mmi = (MINMAXINFO)Marshal.PtrToStructure(lParam, typeof(MINMAXINFO));
+                IntPtr hMonitor = MonitorFromWindow(hwnd, 2); // MONITOR_DEFAULTTONEAREST
+                if (hMonitor != IntPtr.Zero)
+                {
+                    var mi = new MONITORINFO { cbSize = Marshal.SizeOf(typeof(MONITORINFO)) };
+                    if (GetMonitorInfo(hMonitor, ref mi))
+                    {
+                        // 最大化时定位到工作区（不含任务栏），避免覆盖任务栏
+                        mmi.ptMaxPosition.X = mi.rcWork.Left;
+                        mmi.ptMaxPosition.Y = mi.rcWork.Top;
+                        mmi.ptMaxSize.X = Math.Abs(mi.rcWork.Right - mi.rcWork.Left);
+                        mmi.ptMaxSize.Y = Math.Abs(mi.rcWork.Bottom - mi.rcWork.Top);
+                        mmi.ptMaxTrackSize.X = mmi.ptMaxSize.X;
+                        mmi.ptMaxTrackSize.Y = mmi.ptMaxSize.Y;
+                    }
+                }
+                Marshal.StructureToPtr(mmi, lParam, true);
+            }
+            return IntPtr.Zero;
+        }
+
+        // 搜索框输入 DEVtool 并回车，累计 3 次解锁开发者模式
         private void SearchBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key != Key.Enter) return;
@@ -247,7 +226,7 @@ namespace Toolbox
 
             string text = SearchBox.Text.Trim();
 
-            // 彩蛋 3：DEVtool 输入 3 次解锁开发者模式（独立于 CM666 计数）
+            // 彩蛋 3：DEVtool 输入 3 次解锁开发者模式
             if (!_devModeUnlocked && text.Equals("DEVtool", StringComparison.OrdinalIgnoreCase))
             {
                 _devtoolCount++;
@@ -260,22 +239,6 @@ namespace Toolbox
                     SearchBox.Text = "";
                     try { InitializeDevMode(); } catch { }
                     return;
-                }
-            }
-
-            if (_cm666Unlocked) return; // 已解锁则不再计数
-
-            if (text.Equals("CM666", StringComparison.OrdinalIgnoreCase))
-            {
-                _cm666Count++;
-                if (_cm666Count >= 3)
-                {
-                    _cm666Unlocked = true;
-                    if (AcrylicEggPanel != null) AcrylicEggPanel.Visibility = Visibility.Visible;
-                    if (AcrylicToggle != null) AcrylicToggle.IsChecked = false;
-                    SaveSettings();
-                    ShowToast("🎉 彩蛋解锁：亚克力透明背景");
-                    SearchBox.Text = "";
                 }
             }
         }
@@ -294,224 +257,41 @@ namespace Toolbox
             }
         }
 
-        // 亚克力开关：开
-        private void AcrylicToggle_Checked(object sender, RoutedEventArgs e)
-        {
-            _acrylicMode = true;
-            ApplyAcrylicBackground();
-            SaveSettings();
-        }
-
-        // 亚克力开关：关
-        private void AcrylicToggle_Unchecked(object sender, RoutedEventArgs e)
-        {
-            _acrylicMode = false;
-            ClearAcrylicBackground();
-            SaveSettings();
-        }
-
-        // 将 WindowFrame / TitleBar / 主内容区 / 左侧导航背景改为半透明，并启用系统模糊
-        private void ApplyAcrylicBackground()
-        {
-            try
-            {
-                var baseBrush = FindResource("BackgroundBrush") as SolidColorBrush;
-                if (baseBrush != null)
-                {
-                    var c = baseBrush.Color;
-                    // alpha 60：既保留可读性，又能透出后面的模糊桌面
-                    var translucent = new SolidColorBrush(Color.FromArgb(60, c.R, c.G, c.B));
-                    translucent.Freeze();
-                    if (WindowFrame != null) WindowFrame.Background = translucent;
-                    if (TitleBar != null) TitleBar.Background = translucent;
-                    if (MainContentGrid != null) MainContentGrid.Background = translucent;
-                    if (LeftNavBorder != null) LeftNavBorder.Background = translucent;
-                }
-                EnableAcrylicBlur();
-            }
-            catch { }
-        }
-
-        // 恢复普通背景并关闭模糊
-        private void ClearAcrylicBackground()
-        {
-            try
-            {
-                DisableAcrylicBlur();
-                if (WindowFrame != null)
-                    WindowFrame.SetResourceReference(Border.BackgroundProperty, "BackgroundBrush");
-                if (TitleBar != null)
-                    TitleBar.SetResourceReference(Border.BackgroundProperty, "BackgroundBrush");
-                if (MainContentGrid != null)
-                    MainContentGrid.SetResourceReference(Grid.BackgroundProperty, "BackgroundBrush");
-                if (LeftNavBorder != null)
-                    LeftNavBorder.SetResourceReference(Border.BackgroundProperty, "BackgroundSecondaryBrush");
-            }
-            catch { }
-        }
-
-        // 启用 DWM 模糊：Win11 用官方 API，Win10 用 SetWindowCompositionAttribute+BLURBEHIND，最后回退旧 API
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmEnableBlurBehindWindow(IntPtr hwnd, ref DWM_BLURBEHIND pBlurBehind);
-
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
-
+        // 最大化时让出任务栏工作区（无边框窗口 WM_GETMINMAXINFO 处理）
         [DllImport("user32.dll")]
-        private static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WINDOWCOMPOSITIONATTRIBDATA data);
+        private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
 
-        private const int DWMWA_SYSTEMBACKDROP_TYPE = 38;
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
 
         [StructLayout(LayoutKind.Sequential)]
-        private struct DWM_BLURBEHIND
+        private struct POINT
         {
+            public int X;
+            public int Y;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MINMAXINFO
+        {
+            public POINT ptReserved;
+            public POINT ptMaxSize;
+            public POINT ptMaxPosition;
+            public POINT ptMinTrackSize;
+            public POINT ptMaxTrackSize;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MONITORINFO
+        {
+            public int cbSize;
+            public RECT rcMonitor;
+            public RECT rcWork;
             public uint dwFlags;
-            public bool fEnable;
-            public IntPtr hRgnBlur;
-            public bool fTransitionOnMaximized;
         }
 
-        private enum WINDOWCOMPOSITIONATTRIB : uint
-        {
-            WCA_ACCENT_POLICY = 19
-        }
-
-        private enum ACCENT_STATE : uint
-        {
-            ACCENT_DISABLED = 0,
-            ACCENT_ENABLE_GRADIENT = 1,
-            ACCENT_ENABLE_TRANSPARENTGRADIENT = 2,
-            ACCENT_ENABLE_BLURBEHIND = 3,
-            ACCENT_ENABLE_ACRYLICBLURBEHIND = 4
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct ACCENT_POLICY
-        {
-            public ACCENT_STATE AccentState;
-            public uint AccentFlags;
-            public uint GradientColor;
-            public uint AnimationId;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct WINDOWCOMPOSITIONATTRIBDATA
-        {
-            public WINDOWCOMPOSITIONATTRIB Attribute;
-            public IntPtr Data;
-            public int SizeOfData;
-        }
-
-        private void EnableAcrylicBlur()
-        {
-            try
-            {
-                IntPtr hwnd = new WindowInteropHelper(this).Handle;
-                if (hwnd == IntPtr.Zero) return;
-
-                // 关键修复：本窗口是 AllowsTransparency=True 的分层窗口。
-                // 分层窗口下 Win11 的 DwmSetWindowAttribute(DWMWA_SYSTEMBACKDROP_TYPE) 会退化为白底（无模糊），
-                // 因此必须改用 SetWindowCompositionAttribute + ACCENT_ENABLE_BLURBEHIND（Win10/Win11 均稳定可用）。
-                // 仅当窗口“非分层”时才优先使用 Win11 官方 DWMWA_SYSTEMBACKDROP_TYPE（Mica/Acrylic）。
-                if (!this.AllowsTransparency)
-                {
-                    // 1. 先尝试 Win11 22H2+ 官方亚克力/Mica API（仅在非分层窗口下安全）
-                    int acrylic = 2; // DWMSBT_TRANSIENTWINDOW
-                    if (DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref acrylic, sizeof(int)) == 0)
-                        return;
-                }
-
-                // 2. 分层窗口 / Win10 用 SetWindowCompositionAttribute + BLURBEHIND，比 DwmEnableBlurBehindWindow 更模糊
-                int size = Marshal.SizeOf(typeof(ACCENT_POLICY));
-                IntPtr ptr = Marshal.AllocHGlobal(size);
-                try
-                {
-                    var accent = new ACCENT_POLICY
-                    {
-                        // 回滚：BLURBEHIND(3) 普通模糊在 Win10 上稳定且开销小（用户验证过不卡）；
-                        // ACRYLICBLURBEHIND(4) 在这台机器上不生效（变白）且拖动卡。
-                        AccentState = ACCENT_STATE.ACCENT_ENABLE_BLURBEHIND,
-                        AccentFlags = 2,
-                        GradientColor = 0x00FFFFFF, // 透明着色，让系统保留默认模糊强度
-                        AnimationId = 0
-                    };
-                    Marshal.StructureToPtr(accent, ptr, false);
-                    var data = new WINDOWCOMPOSITIONATTRIBDATA
-                    {
-                        Attribute = WINDOWCOMPOSITIONATTRIB.WCA_ACCENT_POLICY,
-                        Data = ptr,
-                        SizeOfData = size
-                    };
-                    if (SetWindowCompositionAttribute(hwnd, ref data) == 0)
-                        return;
-                }
-                finally
-                {
-                    Marshal.FreeHGlobal(ptr);
-                }
-
-                // 3. 最后回退到 Win7/10 的 DwmEnableBlurBehindWindow
-                var bb = new DWM_BLURBEHIND
-                {
-                    dwFlags = 1,
-                    fEnable = true,
-                    hRgnBlur = IntPtr.Zero,
-                    fTransitionOnMaximized = false
-                };
-                DwmEnableBlurBehindWindow(hwnd, ref bb);
-            }
-            catch { }
-        }
-
-        private void DisableAcrylicBlur()
-        {
-            try
-            {
-                IntPtr hwnd = new WindowInteropHelper(this).Handle;
-                if (hwnd == IntPtr.Zero) return;
-
-                // 关闭 Win11 背景类型
-                int none = 0; // DWMSBT_NONE
-                DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, ref none, sizeof(int));
-
-                // 关闭 SetWindowCompositionAttribute 模糊
-                int size = Marshal.SizeOf(typeof(ACCENT_POLICY));
-                IntPtr ptr = Marshal.AllocHGlobal(size);
-                try
-                {
-                    var accent = new ACCENT_POLICY
-                    {
-                        AccentState = ACCENT_STATE.ACCENT_DISABLED,
-                        AccentFlags = 0,
-                        GradientColor = 0,
-                        AnimationId = 0
-                    };
-                    Marshal.StructureToPtr(accent, ptr, false);
-                    var data = new WINDOWCOMPOSITIONATTRIBDATA
-                    {
-                        Attribute = WINDOWCOMPOSITIONATTRIB.WCA_ACCENT_POLICY,
-                        Data = ptr,
-                        SizeOfData = size
-                    };
-                    SetWindowCompositionAttribute(hwnd, ref data);
-                }
-                finally
-                {
-                    Marshal.FreeHGlobal(ptr);
-                }
-
-                // 关闭 DwmEnableBlurBehindWindow
-                var bb = new DWM_BLURBEHIND
-                {
-                    dwFlags = 1,
-                    fEnable = false,
-                    hRgnBlur = IntPtr.Zero,
-                    fTransitionOnMaximized = false
-                };
-                DwmEnableBlurBehindWindow(hwnd, ref bb);
-            }
-            catch { }
-        }
+        private const int WM_GETMINMAXINFO = 0x0024;
 
         // 彩蛋解锁后右下角轻提示
         private void ShowToast(string message)
@@ -1022,10 +802,6 @@ namespace Toolbox
                             _lastDarkTheme = value;
                         else if (key.Equals("CustomThemePath", StringComparison.OrdinalIgnoreCase))
                             _customThemePath = value;
-                        else if (key.Equals("EasterEggCm666", StringComparison.OrdinalIgnoreCase))
-                            bool.TryParse(value, out _cm666Unlocked);
-                        else if (key.Equals("EasterEggAcrylic", StringComparison.OrdinalIgnoreCase))
-                            bool.TryParse(value, out _acrylicMode);
                         else if (key.Equals("EasterEggNeverClick", StringComparison.OrdinalIgnoreCase))
                             bool.TryParse(value, out _neverClickUnlocked);
                         else if (key.Equals("DevModeUnlocked", StringComparison.OrdinalIgnoreCase))
@@ -1077,8 +853,6 @@ namespace Toolbox
                 };
                 if (!string.IsNullOrEmpty(_customThemePath))
                     lines.Add($"CustomThemePath={_customThemePath}");
-                lines.Add($"EasterEggCm666={_cm666Unlocked}");
-                lines.Add($"EasterEggAcrylic={_acrylicMode}");
                 lines.Add($"EasterEggNeverClick={_neverClickUnlocked}");
                 // 开发者模式：解锁状态 + 3 类覆盖
                 lines.Add($"DevModeUnlocked={_devModeUnlocked}");
@@ -1134,7 +908,6 @@ namespace Toolbox
             LoadAndBuildTools();
             ApplySearchFilter();
             UpdateSettingsUI();
-            if (_acrylicMode) ApplyAcrylicBackground(); // 切换主题后保持亚克力
         }
 
         // 自动模式：读取系统「应用使用浅色主题」(0=深色)
@@ -1176,7 +949,6 @@ namespace Toolbox
                         LoadAndBuildTools();
                         ApplySearchFilter();
                         UpdateSettingsUI();
-                        if (_acrylicMode) ApplyAcrylicBackground(); // 切换主题后保持亚克力
                     }
                 }
             }
@@ -1317,8 +1089,8 @@ namespace Toolbox
 
         private void ClearWallpaper()
         {
-            if (WindowFrame != null)
-                WindowFrame.Background = FindResource("BackgroundBrush") as Brush;
+            if (WindowFrame == null) return;
+            WindowFrame.SetResourceReference(Border.BackgroundProperty, "BackgroundBrush");
         }
 
         // 把分类图标覆盖值（如 "9-媒体/芯片"、"9-媒体/芯片.png"、"芯片"）解析为 IconPack svg 相对路径。
@@ -1401,6 +1173,23 @@ namespace Toolbox
             catch { return false; }
         }
 
+        /// <summary>
+        /// 版本号统一从 AssemblyInfo.cs 的 AssemblyVersion 读取，
+        /// 避免界面硬编码与程序集版本脱节（升级只需改 AssemblyInfo 一处）。
+        /// </summary>
+        private void InitVersionDisplay()
+        {
+            string ver = "1.0.0";
+            try
+            {
+                var v = Assembly.GetExecutingAssembly().GetName().Version;
+                if (v != null) ver = string.Format("{0}.{1}.{2}", v.Major, v.Minor, v.Build < 0 ? 0 : v.Build);
+            }
+            catch { }
+            if (SidebarVersionText != null) SidebarVersionText.Text = "纳米工具箱 v" + ver;
+            if (AboutVersionText != null) AboutVersionText.Text = "版本 " + ver + "  ·  CMstudio";
+        }
+
         private void UpdateThemeIcons()
         {
             if (ThemeIcon != null) ThemeIcon.Source = GetThemeIcon(isDarkTheme ? "theme_moon.png" : "theme_sun.png");
@@ -1414,7 +1203,9 @@ namespace Toolbox
             if (SettingsDarkIcon != null) SettingsDarkIcon.Source = GetThemeIcon(isDarkTheme ? "theme_moon.png" : "theme_sun.png");
             if (SettingsAnimationIcon != null) SettingsAnimationIcon.Source = GetThemeIcon("animation.png");
             if (AboutIcon != null) AboutIcon.Source = GetThemeIcon("toolbox.png");
-            if (BannerIcon != null) BannerIcon.Source = GetThemeIcon("toolbox.png", "White");
+            // 内置工具页已移除重复欢迎横幅，图标用 FindName 兼容旧布局
+            if (FindName("BannerIcon") is Image bannerIcon)
+                bannerIcon.Source = GetThemeIcon("toolbox.png", "White");
             UpdateCategoryTabIcons();
             UpdateComboBoxArrow();
             // 当前打开的工具窗口（实现 IThemeAware）也跟随主题刷新图标
@@ -1638,7 +1429,11 @@ namespace Toolbox
                     new ToolItem { Name = "批量重命名", Description = "按规则批量重命名文件", IconFileName = "rename.png", IconColor = (Brush)FindResource("AccentOrangeBrush"), ClickAction = OpenBatchRename, IsBuiltIn = true },
                     new ToolItem { Name = "屏幕取色", Description = "取屏幕任意点颜色 HEX/RGB", IconFileName = "colorpicker.png", IconColor = (Brush)FindResource("AccentPurpleBrush"), ClickAction = OpenColorPicker, IsBuiltIn = true },
                     new ToolItem { Name = "二维码生成", Description = "文本/链接生成二维码", IconFileName = "qrcode.png", IconColor = (Brush)FindResource("AccentGreenBrush"), ClickAction = OpenQrCode, IsBuiltIn = true },
-                    new ToolItem { Name = "Base64 转换", Description = "文本与文件 Base64 编码 / 解码", IconFileName = "notepad.png", IconColor = (Brush)FindResource("AccentPinkBrush"), ClickAction = OpenBase64, IsBuiltIn = true }
+                    new ToolItem { Name = "Base64 转换", Description = "文本与文件 Base64 编码 / 解码", IconFileName = "notepad.png", IconColor = (Brush)FindResource("AccentPinkBrush"), ClickAction = OpenBase64, IsBuiltIn = true },
+                    new ToolItem { Name = "屏幕坏点测试", Description = "纯色铺满屏幕查找坏点", IconFileName = "9-媒体/平板.svg", IconColor = (Brush)FindResource("AccentBlueBrush"), ClickAction = OpenDeadPixel, IsBuiltIn = true },
+                    new ToolItem { Name = "触摸屏触摸测试", Description = "手指涂画检验触摸灵敏度", IconFileName = "9-媒体/手机.svg", IconColor = (Brush)FindResource("AccentTealBrush"), ClickAction = OpenTouchTest, IsBuiltIn = true },
+                    new ToolItem { Name = "触摸点数测试", Description = "统计多指同时触控点数上限", IconFileName = "8-界面/圆圈.svg", IconColor = (Brush)FindResource("AccentPurpleBrush"), ClickAction = OpenTouchPoint, IsBuiltIn = true },
+                    new ToolItem { Name = "磁盘填充测试", Description = "写入测试文件检验磁盘写满表现", IconFileName = "9-媒体/储存卡.svg", IconColor = (Brush)FindResource("AccentOrangeBrush"), ClickAction = OpenDiskFill, IsBuiltIn = true }
                 }
             };
         }
@@ -2483,8 +2278,8 @@ namespace Toolbox
             {
                 Width = 44,
                 Height = 44,
-                CornerRadius = new CornerRadius(11),
-                Background = (Brush)FindResource("BackgroundHoverBrush"),
+                CornerRadius = new CornerRadius(12),
+                Background = (Brush)FindResource("GlassIconWellBrush"),
                 VerticalAlignment = VerticalAlignment.Center
             };
             RefreshToolTileIcon(tool, iconBorder);
@@ -4580,6 +4375,10 @@ namespace Toolbox
         private void OpenColorPicker() { ShowTool(new ColorPickerWindow(), "屏幕取色"); }
         private void OpenQrCode() { ShowTool(new QRCodeWindow(), "二维码生成"); }
         private void OpenBase64() { ShowTool(new Base64Window(), "Base64 转换"); }
+        private void OpenDeadPixel() { ShowTool(new DeadPixelWindow(), "屏幕坏点测试"); }
+        private void OpenTouchTest() { ShowTool(new TouchTestWindow(), "触摸屏触摸测试"); }
+        private void OpenTouchPoint() { ShowTool(new TouchPointWindow(), "触摸点数测试"); }
+        private void OpenDiskFill() { ShowTool(new DiskFillWindow(), "磁盘填充测试"); }
 
         // 嵌套滚动冒泡：子滚动容器（图标网格、文本框等）滚到头时，把滚轮事件交给外层 ScrollViewer，
         // 解决“某些区域滚轮滚不动”的问题（否则子 ScrollViewer 会吞掉滚轮事件，外层页面无法滚动）。
